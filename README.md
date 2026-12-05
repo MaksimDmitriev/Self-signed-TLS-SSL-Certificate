@@ -1,6 +1,6 @@
-# MasterPi local TLS certificates
+# Local TLS certificate authority
 
-These scripts create a local certificate authority (CA) and use it to sign an HTTPS server certificate for a MasterPi robot. They require Bash and OpenSSL with support for `openssl verify -verify_ip`. Both scripts store their files in `output/` next to the scripts, regardless of the directory you run them from.
+These scripts create a self-signed local certificate authority (CA) and use it to sign HTTPS server certificates for your robots and other local projects. They require Bash and OpenSSL with support for `openssl verify -verify_ip`. Both scripts store their files in `output/` next to the scripts, regardless of the directory you run them from.
 
 ## Create the CA
 
@@ -14,7 +14,7 @@ The script creates `output/`, generates the encrypted CA private key (`root.key`
 
 If you already have a CA in `~/masterpi-tls` from the original script, create `output/` with mode `700` and copy your existing `root.key` and `root.crt` into it with `cp -p` to preserve their permissions. Copy `root.srl` too if present. Then proceed directly to issuance so clients that already trust your CA can keep using it.
 
-## Issue the robot certificate
+## Issue a server certificate
 
 ```bash
 ./issue_cert.sh 192.168.1.107

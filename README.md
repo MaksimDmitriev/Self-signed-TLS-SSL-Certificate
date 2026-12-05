@@ -17,13 +17,13 @@ If you already have a CA in `~/masterpi-tls` from the original script, create `o
 ## Issue the robot certificate
 
 ```bash
-./issue_cert.sh
+./issue_cert.sh 192.168.1.107
 ```
 
-The script generates a new robot private key (`robot.key`) and signs a one-year server certificate (`robot.crt`) with the existing CA. Enter the CA key passphrase when prompted. The script verifies the certificate against `root.crt` for HTTPS server use at `192.168.1.107`. If the robot's reserved IP changes, update `ROBOT_IP` in `issue_cert.sh` before issuing a new certificate.
+Pass the IPv4 address clients use to reach the robot. The script generates a new private key (`robot.key`), signs a one-year HTTPS server certificate (`robot.crt`) with the existing CA, and verifies it against that CA and the supplied IP. Enter the CA key passphrase when prompted. This example saves both files under `output/192.168.1.107/`. Run the command with each additional robot's IP to issue a separate certificate with the same CA.
 
-Configure the robot's HTTPS server with `robot.crt` and `robot.key`. Configure the client to trust `root.crt`. Keep `root.key` on the CA machine and restrict access to `robot.key` on the robot. To issue a replacement, move `robot.key`, `robot.crt`, `robot.csr`, and `robot.ext` out of `output/` to a private location, then run `./issue_cert.sh` again with the same CA.
+Configure the robot's HTTPS server with `robot.crt` and `robot.key` from its IP directory. Configure the client to trust `output/root.crt`. Keep `output/root.key` on the CA machine and restrict access to `robot.key` on the robot. To issue a replacement for the same IP, move that IP's directory to a private location, then run the command again with the same IP.
 
 ## GitHub
 
-The scripts, this README, and `.gitignore` can be published. The scripts contain the robot's local IP address and generate the keys on your machine. Git ignores `output/`. Keep generated files and key passphrases out of commits, including any backups stored elsewhere.
+The scripts, this README, and `.gitignore` can be published. The scripts generate the keys on your machine, and Git ignores `output/`. Keep generated files and key passphrases out of commits, including any backups stored elsewhere.

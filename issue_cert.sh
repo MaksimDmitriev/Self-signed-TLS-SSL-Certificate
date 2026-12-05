@@ -1,27 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
 ROBOT_IP=192.168.1.107
-mkdir -m 700 "$HOME/masterpi-tls"
-cd "$HOME/masterpi-tls"
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+TLS_DIR="$SCRIPT_DIR/output"
 umask 077
 
-# Create your local root CA.
-cat > root.cnf <<'EOF'
-[req]
-distinguished_name = dn
-x509_extensions = ca_extensions
-prompt = no
+if [[ ! -f "$TLS_DIR/root.crt" || ! -f "$TLS_DIR/root.key" ]]; then
+  printf 'CA files are missing from %s. Run create_ca.sh first if you need a new CA.\n' "$TLS_DIR" >&2
+  exit 1
+fi
 
-[dn]
-CN = MasterPi Local Root CA
+# One issuance at a time. Keep new files here until verification succeeds.
+staging_dir="$TLS_DIR/.issue-cert"
+mkdir -m 700 "$staging_dir"
+trap 'rm -rf "$staging_dir"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-[ca_extensions]
-basicConstraints = critical,CA:TRUE,pathlen:0
-keyUsage = critical,keyCertSign,cRLSign
-subjectKeyIdentifier = hash
-EOF
-
-openssl genrsa -aes256 -out root.key 3072
-openssl req -new -x509 -key root.key -sha256 -days 3650 \
-  -config root.cnf -out root.crt
+for file in robot.key robot.csr robot.ext robot.crt; do
+  if [[ -e "$TLS_DIR/$file" || -L "$TLS_DIR/$file" ]]; then
+    printf 'Move the existing robot files out of %s before issuing again. Found %s.\n' "$TLS_DIR" "$file" >&2
+    exit 1
+  fi
+done
+cd "$staging_dir"
 
 # Create the robot's key and have your root CA sign its certificate.
 openssl genrsa -out robot.key 2048
@@ -36,7 +39,8 @@ subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid,issuer
 EOF
 
-openssl x509 -req -in robot.csr -CA root.crt -CAkey root.key \
+openssl x509 -req -in robot.csr -CA ../root.crt -CAkey ../root.key \
   -CAcreateserial -days 365 -sha256 -extfile robot.ext -out robot.crt
 
-openssl verify -CAfile root.crt -purpose sslserver -verify_ip "$ROBOT_IP" robot.crt
+openssl verify -CAfile ../root.crt -purpose sslserver -verify_ip "$ROBOT_IP" robot.crt
+mv robot.key robot.csr robot.ext robot.crt ..
